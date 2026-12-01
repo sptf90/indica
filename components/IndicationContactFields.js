@@ -5,7 +5,7 @@ import LocationPicker from "@/components/LocationPicker";
 import { contactModeLabel, formatWhatsapp, needsMaps, needsWhatsapp } from "@/lib/indication-contact";
 import { useContactPicker, useTouchDevice } from "@/lib/use-touch-device";
 
-export default function IndicationContactFields({ mode, contactName = "", onContactNameChange, whatsappNumber, onWhatsappChange, place, onPlaceChange, cityName, cityState }) {
+export default function IndicationContactFields({ mode, contactName = "", onContactNameChange, whatsappNumber, onWhatsappChange, place, onPlaceChange, cityName, cityState, mapPickerRef }) {
   const touch = useTouchDevice();
   const pickerSupported = useContactPicker();
   const [pickerError, setPickerError] = useState("");
@@ -56,7 +56,7 @@ export default function IndicationContactFields({ mode, contactName = "", onCont
       {needsMaps(mode) ? (
         <>
           <LocationPicker cityName={cityName} cityState={cityState} value={place}
-            onChange={onPlaceChange} />
+            onChange={onPlaceChange} pickerRef={mapPickerRef} />
         </>
       ) : null}
     </fieldset>

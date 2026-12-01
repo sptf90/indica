@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import IndicationContactFields from "@/components/IndicationContactFields";
 import RequestPhoto from "@/components/RequestPhoto";
 import { validateIndicationContact, normalizeWhatsapp, contactModeLabel, needsMaps, needsWhatsapp } from "@/lib/indication-contact";
@@ -21,6 +21,7 @@ function statusTone(status) {
 export default function NovaIndicacaoPage() {
   const { requestId } = useParams();
   const router = useRouter();
+  const mapPickerRef = useRef(null);
   const [request, setRequest] = useState(null);
   const [step, setStep] = useState("form");
   const [description, setDescription] = useState("");
@@ -84,7 +85,8 @@ export default function NovaIndicacaoPage() {
   }
 
   const tone = statusTone(request?.status);
-  const previewPlace = needsMaps(request?.contactMode) || !request?.contactMode ? buildPlacePayload() : null;
+  const hasMapPicker = needsMaps(request?.contactMode) || !request?.contactMode;
+  const previewPlace = hasMapPicker ? buildPlacePayload() : null;
 
   if (step === "preview") {
     return (
@@ -194,7 +196,16 @@ export default function NovaIndicacaoPage() {
           {request.details ? (
             <p className="indicar-n-context-details">{request.details}</p>
           ) : null}
-          <RequestPhoto src={request.photoUrl} />
+          {request.photoUrl && request.acceptsIndications && hasMapPicker ? (
+            <button
+              type="button"
+              className="indicar-n-photo-shortcut"
+              aria-label="Abrir o mapa a partir da foto do pedido"
+              onClick={() => mapPickerRef.current?.open()}
+            >
+              <RequestPhoto src={request.photoUrl} />
+            </button>
+          ) : <RequestPhoto src={request.photoUrl} />}
         </aside>
       ) : null}
 
@@ -221,14 +232,14 @@ export default function NovaIndicacaoPage() {
 
           <IndicationContactFields mode={request?.contactMode} contactName={contactName} onContactNameChange={setContactName} whatsappNumber={whatsappNumber}
             onWhatsappChange={setWhatsappNumber} place={selectedPlace} onPlaceChange={setSelectedPlace}
-            cityName={request?.cityName} cityState={request?.cityState} />
+            cityName={request?.cityName} cityState={request?.cityState} mapPickerRef={mapPickerRef} />
 
           {request && !request.contactMode ? <fieldset className="indicar-n-group">
             <legend>
               Local <span className="indicar-n-opt">opcional</span>
             </legend>
             <LocationPicker cityName={request?.cityName} cityState={request?.cityState}
-              value={selectedPlace} onChange={setSelectedPlace} required={false} />
+              value={selectedPlace} onChange={setSelectedPlace} pickerRef={mapPickerRef} />
           </fieldset> : null}
 
           <div className="indicar-n-actions">

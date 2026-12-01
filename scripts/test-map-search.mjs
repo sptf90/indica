@@ -29,8 +29,9 @@ try {
   });
   const [[city]] = await db.query('SELECT id FROM cidades ORDER BY id LIMIT 1'); assert(city);
   for (let i = 0; i < 4; i++) {
-    const name = `mapsearch_${randomBytes(5).toString('hex')}`;
-    const [row] = await db.query('INSERT INTO usuarios (nome_usuario,email,senha_hash,cidade_id,codigo_compartilhamento,tutorial_concluido_em) VALUES (?,?,?,?,?,UTC_TIMESTAMP())', [name, `${name}@example.com`, 'fixture', city.id, name]); users.push(row.insertId);
+    const shareCode = randomBytes(5).toString('hex');
+    const name = `mapsearch_${shareCode}`;
+    const [row] = await db.query('INSERT INTO usuarios (nome_usuario,email,senha_hash,cidade_id,codigo_compartilhamento,tutorial_concluido_em) VALUES (?,?,?,?,?,UTC_TIMESTAMP())', [name, `${name}@example.com`, 'fixture', city.id, shareCode]); users.push(row.insertId);
   }
   const created = await api('/requests', users[0], { title: 'Mercado para teste do mapa', contactMode: 'maps', cityId: city.id });
   const rid = created.item.id; requests.push(rid);

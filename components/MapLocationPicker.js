@@ -1,11 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
 import { coordinatesOf } from "@/lib/location";
 import { createSelectionMap } from "@/lib/client-map";
 import MapPlaceSearch from "@/components/MapPlaceSearch";
 
-export default function MapLocationPicker({ value, onChange, cityName = "", cityState = "" }) {
+function focusMapHeading(heading) {
+  heading?.focus({ preventScroll: true });
+  heading?.scrollIntoView({
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    block: "start",
+  });
+}
+
+export default function MapLocationPicker({ value, onChange, cityName = "", cityState = "", pickerRef }) {
   const panelId = useId();
   const [open, setOpen] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -28,6 +36,25 @@ export default function MapLocationPicker({ value, onChange, cityName = "", city
   const savedLat = coordinatesOf(value)?.lat;
   const savedLng = coordinatesOf(value)?.lng;
   useEffect(() => { valueRef.current = value; }, [value]);
+
+  function openMap() {
+    if (open) {
+      focusMapHeading(headingRef.current);
+      return;
+    }
+    setLoading(true);
+    setReady(false);
+    setConfig(null);
+    setError("");
+    setManual(false);
+    setOpen(true);
+  }
+
+  useImperativeHandle(pickerRef, () => ({ open: openMap }));
+
+  useEffect(() => {
+    if (open) focusMapHeading(headingRef.current);
+  }, [open]);
 
   const updateCandidate = useCallback(place => { candidateRef.current = place; setCandidate(place); }, []);
   const showResults = useCallback(places => mapRef.current?.showResults(places), []);
@@ -52,7 +79,6 @@ export default function MapLocationPicker({ value, onChange, cityName = "", city
     let map;
     let sizeObserver;
     const controller = new AbortController();
-    headingRef.current?.focus();
     function authFailure() {
       if (!cancelled) { setReady(false); setError("O Google Maps está indisponível. Tente novamente ou use a marcação manual."); }
     }
@@ -129,7 +155,7 @@ export default function MapLocationPicker({ value, onChange, cityName = "", city
   const point = coordinatesOf(candidate);
   return <div className="map-location-picker">
     <button ref={triggerRef} className="indicar-n-maps-btn" type="button" aria-expanded={open} aria-controls={panelId}
-      onClick={() => { if (open) close(); else { setLoading(true); setReady(false); setConfig(null); setError(""); setManual(false); setOpen(true); } }}>
+      onClick={open ? close : openMap}>
       {open ? "Fechar mapa" : coordinatesOf(value) ? "Ajustar localização no mapa" : "Selecionar no mapa"}
     </button>
     {open ? <section id={panelId} className="map-location-panel" aria-labelledby={`${panelId}-title`}>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { api } from "@/lib/client-api";
 
 const FILTERS = [
@@ -28,6 +28,8 @@ function formatWhen(value) {
 }
 
 export default function NotificationsCenter({ open, onClose, onUnreadChange }) {
+  const dialogRef = useRef(null);
+  const titleId = useId();
   const [items, setItems] = useState([]);
   const [unreadTotal, setUnreadTotal] = useState(0);
   const [unreadByCategory, setUnreadByCategory] = useState({});
@@ -59,13 +61,8 @@ export default function NotificationsCenter({ open, onClose, onUnreadChange }) {
   }, [open, load]);
 
   useEffect(() => {
-    if (!open) return undefined;
-    function onKey(e) {
-      if (e.key === "Escape") onClose?.();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+    if (open && !dialogRef.current.open) dialogRef.current.showModal();
+  }, [open]);
 
   async function markOne(id) {
     setBusy(true);
@@ -104,120 +101,112 @@ export default function NotificationsCenter({ open, onClose, onUnreadChange }) {
       : `Marcar todas em ${FILTERS.find((f) => f.id === filter)?.label || ""}`;
 
   return (
-    <>
-      <div
-        className="notif-backdrop"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-      <aside
-        className="notif-drawer"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Central de notificações"
-      >
-        <header className="notif-drawer-head">
-          <div>
-            <p className="notif-kicker">Central</p>
-            <h2 className="notif-title">Notificações</h2>
-          </div>
-          <button
-            type="button"
-            className="notif-close"
-            aria-label="Fechar"
-            onClick={onClose}
-          >
-            ×
-          </button>
-        </header>
+    <dialog
+      ref={dialogRef}
+      className="notif-modal"
+      aria-labelledby={titleId}
+      onClose={onClose}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) event.currentTarget.close();
+      }}
+    >
+      <header className="notif-modal-head">
+        <h2 className="notif-title" id={titleId}>Notificações</h2>
+        <button
+          type="button"
+          className="notif-close"
+          aria-label="Fechar"
+          onClick={() => dialogRef.current.close()}
+        >
+          ×
+        </button>
+      </header>
 
-        <div className="notif-filters" role="tablist" aria-label="Categorias">
-          {FILTERS.map((f) => {
-            const count =
-              f.id === "all"
-                ? unreadTotal
-                : Number(unreadByCategory[f.id]) || 0;
-            return (
-              <button
-                key={f.id}
-                type="button"
-                role="tab"
-                aria-selected={filter === f.id}
-                className={`notif-filter${filter === f.id ? " active" : ""}`}
-                onClick={() => setFilter(f.id)}
-              >
-                {f.label}
-                {count > 0 ? (
-                  <span className="notif-filter-count">{count}</span>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
+      <div className="notif-filters" role="group" aria-label="Categorias">
+        {FILTERS.map((f) => {
+          const count =
+            f.id === "all"
+              ? unreadTotal
+              : Number(unreadByCategory[f.id]) || 0;
+          return (
+            <button
+              key={f.id}
+              type="button"
+              aria-pressed={filter === f.id}
+              className={`notif-filter${filter === f.id ? " active" : ""}`}
+              onClick={() => setFilter(f.id)}
+            >
+              {f.label}
+              {count > 0 ? (
+                <span className="notif-filter-count">{count}</span>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
 
-        <div className="notif-toolbar">
-          <button
-            type="button"
-            className="linkish notif-mark-all"
-            disabled={busy || unreadTotal === 0}
-            onClick={markAll}
-          >
-            {markAllLabel}
-          </button>
-        </div>
+      <div className="notif-toolbar">
+        <button
+          type="button"
+          className="linkish notif-mark-all"
+          disabled={busy || unreadTotal === 0}
+          onClick={markAll}
+        >
+          {markAllLabel}
+        </button>
+      </div>
 
-        <div className="notif-list">
-          {loading ? (
-            <p className="muted notif-empty">Carregando…</p>
-          ) : error ? (
-            <p className="error-box">{error}</p>
-          ) : items.length === 0 ? (
-            <p className="muted notif-empty">Nenhuma notificação por aqui.</p>
-          ) : (
-            items.map((item) => (
-              <article
-                key={item.id}
-                className={`notif-card${item.read ? " is-read" : " is-unread"}`}
-              >
-                <div className="notif-card-top">
-                  <span className={`notif-cat notif-cat--${item.category}`}>
-                    {item.categoryLabel}
-                  </span>
-                  <time dateTime={item.createdAt}>
-                    {formatWhen(item.createdAt)}
-                  </time>
-                </div>
-                <h3 className="notif-card-title">{item.title}</h3>
-                <p className="notif-card-body">{item.body}</p>
-                <div className="notif-card-actions">
-                  <Link
-                    href={item.deeplink || "/"}
-                    className="notif-go"
-                    onClick={() => {
-                      if (!item.read) markOne(item.id);
-                      onClose?.();
-                    }}
+      <div className="notif-list">
+        {loading ? (
+          <p className="muted notif-empty">Carregando…</p>
+        ) : error ? (
+          <p className="error-box">{error}</p>
+        ) : items.length === 0 ? (
+          <p className="muted notif-empty">Nenhuma notificação por aqui.</p>
+        ) : (
+          items.map((item) => (
+            <article
+              key={item.id}
+              className={`notif-card${item.read ? " is-read" : " is-unread"}`}
+            >
+              <div className="notif-card-top">
+                <span className={`notif-cat notif-cat--${item.category}`}>
+                  {item.categoryLabel}
+                </span>
+                <time dateTime={item.createdAt}>
+                  {formatWhen(item.createdAt)}
+                </time>
+              </div>
+              <h3 className="notif-card-title">{item.title}</h3>
+              <p className="notif-card-body">{item.body}</p>
+              <div className="notif-card-actions">
+                <Link
+                  href={item.deeplink || "/"}
+                  className="notif-go"
+                  onClick={() => {
+                    if (!item.read) markOne(item.id);
+                    dialogRef.current.close();
+                  }}
+                >
+                  Abrir
+                </Link>
+                {!item.read ? (
+                  <button
+                    type="button"
+                    className="linkish"
+                    disabled={busy}
+                    onClick={() => markOne(item.id)}
                   >
-                    Abrir
-                  </Link>
-                  {!item.read ? (
-                    <button
-                      type="button"
-                      className="linkish"
-                      disabled={busy}
-                      onClick={() => markOne(item.id)}
-                    >
-                      Marcar como lida
-                    </button>
-                  ) : (
-                    <span className="notif-read-label">Lida</span>
-                  )}
-                </div>
-              </article>
-            ))
-          )}
-        </div>
-      </aside>
-    </>
+                    Marcar como lida
+                  </button>
+                ) : (
+                  <span className="notif-read-label">Lida</span>
+                )}
+              </div>
+            </article>
+          ))
+        )}
+      </div>
+    </dialog>
   );
 }

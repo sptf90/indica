@@ -19,7 +19,7 @@ try {
       let data = { items: [], unreadTotal: 0 };
       let status = 200;
       if (path === '/api/auth/me') data = { user: { id: 1, username: 'indicador_teste', accountType: 'user', cityName: 'São Paulo', cityState: 'SP', tutorialCompleted: true, reputation: 0, validIndicationCount: 0 } };
-      if (path.includes('/indications/eligible/')) data = { item: { id: 123, title: 'Dentista infantil', contactMode: mode, acceptsIndications: true, status: 'open', statusLabel: 'Aberto', cityName: 'São Paulo', cityState: 'SP' } };
+      if (path.includes('/indications/eligible/')) data = { item: { id: 123, title: 'Dentista infantil', contactMode: mode, acceptsIndications: true, status: 'open', statusLabel: 'Aberto', cityName: 'São Paulo', cityState: 'SP', photoUrl: '/home/landing-hero.jpg' } };
       if (path === '/api/places/map-config') data = { provider: 'google', browserKey: 'fixture', center: { lat: -23.55, lng: -46.63 }, placesConfigured: true };
       if (path === '/api/places/search') {
         const query = url.searchParams.get('q'); searches.push(query);
@@ -62,7 +62,16 @@ try {
     if (mode !== 'whatsapp') {
       await page.getByRole('button', { name: 'Pré-visualizar' }).click();
       await page.getByRole('alert').getByText('Selecione um local no mapa.', { exact: true }).waitFor();
-      await page.getByRole('button', { name: 'Selecionar no mapa', exact: true }).click();
+      const mapTrigger = mode === 'maps'
+        ? page.getByRole('button', { name: 'Abrir o mapa a partir da foto do pedido' })
+        : page.getByRole('button', { name: 'Selecionar no mapa', exact: true });
+      await mapTrigger.click();
+      const mapHeading = page.getByRole('heading', { name: 'Selecione o local exato' });
+      assert.equal(await mapHeading.evaluate(el => {
+        const bounds = el.getBoundingClientRect();
+        const header = document.querySelector('.workspace-sticky-head');
+        return document.activeElement === el && bounds.top >= header.getBoundingClientRect().bottom && bounds.bottom <= innerHeight;
+      }), true);
       await page.getByRole('button', { name: 'Usar ponto central', exact: true }).click();
       await page.getByRole('button', { name: 'Usar esta localização', exact: true }).click();
       await page.getByRole('button', { name: 'Pré-visualizar' }).click();
@@ -139,7 +148,7 @@ try {
     assert.deepEqual(errors, []);
     if (mode === 'whatsapp') {
       await page.goto(`${base}/pedir`);
-      const picker = page.getByRole('group', { name: 'O que você quer receber?', exact: true });
+      const picker = page.getByRole('group', { name: /^O que você quer receber\?/ });
       await picker.waitFor();
       assert.equal(await picker.getByRole('radio').count(), 2);
       await picker.getByRole('radio', { name: 'Localização no mapa', exact: true }).check();

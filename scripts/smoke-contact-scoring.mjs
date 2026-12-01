@@ -94,11 +94,20 @@ try {
       if (mode !== 'whatsapp') await db.query("INSERT INTO indicacao_locais (indicacao_id, origem, place_id, nome, endereco) VALUES (?, 'google_maps', ?, 'Teste', 'Endereço')", [insert.insertId, place]);
     }
     await api(`/requests/${rid}/open-comparison`, owner, {});
+    const anonymous = await api(`/requests/${rid}/comparison`, owner, undefined, 'GET');
+    assert.equal(anonymous.indications.length, 4);
+    for (const item of anonymous.indications) {
+      assert.deepEqual(Object.keys(item).sort(), ['id', 'reputation', 'result', 'selected', 'status', 'validIndicationCount']);
+    }
     await api(`/requests/${rid}/select`, owner, { indicationId: ids[0] });
     // Mesmo uma inserção fora da API após o bloqueio não pode gerar reconhecimento.
     const [late] = await db.query("INSERT INTO indicacoes (pedido_id, indicador_id, descricao, whatsapp_numero, numero_ciclo, status, bloqueada_em, criado_em) VALUES (?, ?, 'Resposta tardia', '5511999990001', 1, 'in_evaluation', UTC_TIMESTAMP(), UTC_TIMESTAMP() + INTERVAL 1 DAY)", [rid, users[7]]);
     if (mode !== 'whatsapp') await db.query("INSERT INTO indicacao_locais (indicacao_id, origem, place_id, nome, endereco) VALUES (?, 'google_maps', 'place-A', 'Teste', 'Endereço')", [late.insertId]);
     const comparison = await api(`/requests/${rid}/comparison`, owner, undefined, 'GET');
+    const chosen = comparison.indications.find(item => item.id === ids[0]);
+    assert.equal(chosen.description, 'Indicação de teste');
+    assert.equal(chosen.place?.name, mode === 'whatsapp' ? undefined : 'Teste');
+    assert.equal(chosen.whatsappNumber, mode === 'maps' ? null : '5511999990001');
     assert.equal(JSON.stringify(comparison).includes('5511999990002'), false, 'Contatos de outras indicações devem permanecer ocultos após escolha.');
     await api(`/requests/${rid}/evaluate`, owner, { outcome: 'valid' });
     await api(`/requests/${rid}/evaluate`, owner, { outcome: 'valid' }, 'POST', 400);
@@ -173,9 +182,11 @@ try {
   await api(`/requests/${pinRid}`, owner, { contactMode: 'whatsapp' }, 'PATCH', 400);
   await api(`/requests/${pinRid}/open-comparison`, owner, {});
   const pinComparison = await api(`/requests/${pinRid}/comparison`, owner, undefined, 'GET');
-  assert.match(JSON.stringify(pinComparison), /-23.5505317/);
-  assert.equal(JSON.stringify(pinComparison).includes('selectionToken'), false, 'Não expor assinaturas na comparação');
+  assert(pinComparison.indications.every(item => !('place' in item)));
   await api(`/requests/${pinRid}/select`, owner, { indicationId: createdA.id });
+  const selectedPin = await api(`/requests/${pinRid}/comparison`, owner, undefined, 'GET');
+  assert.deepEqual(selectedPin.indications.find(item => item.id === createdA.id).place.location, adjustedPoint);
+  assert.equal(JSON.stringify(selectedPin).includes('selectionToken'), false, 'Não expor assinaturas na comparação');
   await api(`/requests/${pinRid}/evaluate`, owner, { outcome: 'valid' });
   const pinHistory = await api(`/requests/${pinRid}`, owner, undefined, 'GET');
   assert.equal(pinHistory.chosenIndications.length, 2);

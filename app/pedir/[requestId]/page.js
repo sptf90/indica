@@ -37,6 +37,45 @@ function PinIcon() {
   );
 }
 
+function ChosenIndicationDetails({ item }) {
+  return (
+    <>
+      <div>
+        <p className="chosen-meta-label">Descrição da indicação</p>
+        <p className="chosen-desc">{item.description?.trim() || "Nenhuma descrição informada."}</p>
+      </div>
+      {item.contactName ? <p>{item.contactName}</p> : null}
+      {item.place ? (
+        <div className="cmp-place">
+          <span className="cmp-place-icon" aria-hidden>
+            <PinIcon />
+          </span>
+          <div className="cmp-place-body">
+            <p className="cmp-place-name">
+              {item.place.name || (item.place.address ? "" : "Ponto marcado no mapa")}
+              {item.place.address ? (
+                <span className="cmp-place-addr">
+                  {item.place.name ? " — " : ""}{item.place.address}
+                </span>
+              ) : null}
+            </p>
+            <PlaceNavigationLinks place={item.place} />
+          </div>
+        </div>
+      ) : null}
+      {item.links?.length ? (
+        <ul className="cmp-links">
+          {item.links.map((url) => (
+            <li key={url}>
+              <a href={url} target="_blank" rel="noreferrer">{url}</a>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </>
+  );
+}
+
 function PedidoDetailPage() {
   const { requestId } = useParams();
   const router = useRouter();
@@ -363,38 +402,7 @@ function PedidoDetailPage() {
                         {cycleLabel}
                       </span>
                     </div>
-                    {item.description ? <h3 className="chosen-desc">{item.description}</h3> : null}
-                    {item.contactName ? <p>{item.contactName}</p> : null}
-                    {item.place ? (
-                      <div className="cmp-place">
-                        <span className="cmp-place-icon" aria-hidden>
-                          <PinIcon />
-                        </span>
-                        <div className="cmp-place-body">
-                          <p className="cmp-place-name">
-                            {item.place.name}
-                            {item.place.address ? (
-                              <span className="cmp-place-addr">
-                                {" "}
-                                — {item.place.address}
-                              </span>
-                            ) : null}
-                          </p>
-                          <PlaceNavigationLinks place={item.place} />
-                        </div>
-                      </div>
-                    ) : null}
-                    {item.links?.length ? (
-                      <ul className="cmp-links">
-                        {item.links.map((url) => (
-                          <li key={url}>
-                            <a href={url} target="_blank" rel="noreferrer">
-                              {url}
-                            </a>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
+                    <ChosenIndicationDetails item={item} />
                     <div className="chosen-card-meta">
                       {item.outcome === "invalid" && item.reasonLabel ? (
                         <p className="chosen-reason">
@@ -433,10 +441,10 @@ function PedidoDetailPage() {
       {comparison ? (
         <section className="pedido-cmp" aria-labelledby="cmp-heading">
           <div className="pedido-cmp-head">
-            <MobileHelp heading={<h2 id="cmp-heading">Indicações anónimas</h2>} className="pedido-cmp-lead" label="Como as indicações são ordenadas">
-              Ordenadas por confiança e pelo número de indicações válidas que
-              cada pessoa tinha quando a comparação abriu. Identidade oculta
-              até confirmar a escolha.
+            <MobileHelp heading={<h2 id="cmp-heading">Indicações anônimas</h2>} className="pedido-cmp-lead" label="Como as indicações são ordenadas">
+              Compare a confiança e o número de indicações válidas de cada
+              pessoa. Os detalhes e o contato da indicação escolhida aparecem
+              após a confirmação.
             </MobileHelp>
           </div>
 
@@ -471,40 +479,7 @@ function PedidoDetailPage() {
                     ) : null}
                   </div>
 
-                  {item.description ? <p className="cmp-desc">{item.description}</p> : null}
-                  {item.contactName ? <p>{item.contactName}</p> : null}
-
-                  {item.place ? (
-                    <div className="cmp-place">
-                      <span className="cmp-place-icon" aria-hidden>
-                        <PinIcon />
-                      </span>
-                      <div className="cmp-place-body">
-                        <p className="cmp-place-name">
-                          {item.place.name}
-                          {item.place.address ? (
-                            <span className="cmp-place-addr">
-                              {" "}
-                              — {item.place.address}
-                            </span>
-                          ) : null}
-                        </p>
-                        <PlaceNavigationLinks place={item.place} />
-                      </div>
-                    </div>
-                  ) : null}
-
-                  {item.links?.length ? (
-                    <ul className="cmp-links">
-                      {item.links.map((url) => (
-                        <li key={url}>
-                          <a href={url} target="_blank" rel="noreferrer">
-                            {url}
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
+                  {isSelected ? <ChosenIndicationDetails item={item} /> : null}
 
                   <div className="cmp-trust">
                     <ReputationBadge
@@ -534,7 +509,7 @@ function PedidoDetailPage() {
                     </div>
                   </div>
 
-                  {item.recommender ? (
+                  {isSelected && item.recommender ? (
                     <p className="cmp-recommender perfil-context-link">
                       Indicador:{" "}
                       <Link href={`/perfil/${item.recommender.username}`}>

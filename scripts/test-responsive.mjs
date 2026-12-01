@@ -2,6 +2,7 @@
  * BASE_URL=http://localhost:3001 npm run test:responsive
  * CHROME_PATH opcional; usa Chrome do sistema quando disponível.
  */
+import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { scenarios, mockApi, seedBrowser } from './fixtures/responsive.mjs';
@@ -24,7 +25,7 @@ async function measure(page, label, { overlay = false } = {}) {
       if (r.right > vw + 2 || r.left < -2) out.push({ tag: el.tagName, cls: el.className, text: el.textContent?.trim().slice(0, 65), left: Math.round(r.left), right: Math.round(r.right) });
     }
     const panels = [];
-    if (overlay) for (const el of document.querySelectorAll('.ibge-pick-dropdown,.user-menu-panel,.notif-drawer,.product-tour-card,.sidebar')) {
+    if (overlay) for (const el of document.querySelectorAll('.ibge-pick-dropdown,.user-menu-panel,.notif-modal[open],.product-tour-card,.sidebar')) {
       const r = el.getBoundingClientRect(), s = getComputedStyle(el);
       if (!r.width || !r.height || s.visibility === 'hidden' || r.right <= 0 || r.left >= vw || (el.matches('.user-menu-panel') && !el.closest('details[open]')) || (el.matches('.sidebar') && vw <= 860 && !el.closest('.menu-open'))) continue;
       if (r.left < -2 || r.right > vw + 2 || r.top < -2 || r.bottom > vh + 2) panels.push({ cls: el.className, left: Math.round(r.left), top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom), viewport: [vw, vh] });
@@ -116,7 +117,7 @@ try {
       }
 
     }
-    // Menus abertos no shell e painel de notificações.
+    // Menus abertos no shell e modal de notificações.
     role = 'user'; await page.goto(new URL('/pedir', root).href);
     if (viewport.width <= 860) {
       await page.getByRole('button', { name: 'Abrir menu', exact: true }).click();
@@ -127,9 +128,15 @@ try {
     await page.getByLabel('Menu da conta').click();
     await measure(page, 'menu-conta', { overlay: true });
     await page.getByLabel('Menu da conta').click();
-    await page.getByRole('button', { name: /^Notificações/ }).click();
-    await page.waitForTimeout(350); await measure(page, 'notificacoes', { overlay: true });
-    await page.getByRole('button', { name: 'Fechar', exact: true }).click();
+    const bell = page.getByRole('button', { name: /^Notificações/ });
+    await bell.click();
+    const notifications = page.getByRole('dialog', { name: 'Notificações' });
+    await notifications.getByRole('link', { name: 'Abrir', exact: true }).waitFor();
+    assert.equal(await notifications.evaluate(el => el.matches(':modal')), true);
+    await measure(page, 'notificacoes', { overlay: true });
+    await page.keyboard.press('Escape');
+    await notifications.waitFor({ state: 'hidden' });
+    assert.equal(await bell.evaluate(el => document.activeElement === el), true);
     // Seletores no fim da janela, com a lista completamente aberta.
     const swap = page.getByRole('button', { name: 'Trocar', exact: true });
     if (await swap.count()) await swap.first().click();
