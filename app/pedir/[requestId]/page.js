@@ -5,7 +5,7 @@ import MobileHelp from "@/components/MobileHelp";
 import Link from "next/link";
 import RequestPhoto from "@/components/RequestPhoto";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Countdown from "@/components/Countdown";
 import ReputationBadge from "@/components/ReputationBadge";
 import PlaceNavigationLinks from "@/components/PlaceNavigationLinks";
@@ -89,8 +89,19 @@ function PedidoDetailPage() {
   const [reasonText, setReasonText] = useState("");
   const [evalOutcome, setEvalOutcome] = useState("");
   const [evalBusy, setEvalBusy] = useState(false);
+  const [evalError, setEvalError] = useState("");
   const [roundExhausted, setRoundExhausted] = useState(false);
   const [canEdit, setCanEdit] = useState(false);
+  const evalHeadingRef = useRef(null);
+  const focusEvaluation = useRef(false);
+  const selectedId = Number(request?.selectedIndicationId) || null;
+
+  useEffect(() => {
+    if (selectedId && focusEvaluation.current && evalHeadingRef.current) {
+      focusEvaluation.current = false;
+      evalHeadingRef.current.focus();
+    }
+  }, [selectedId]);
 
   const load = useCallback(async () => {
     const data = await api(`/api/requests/${requestId}`);
@@ -156,9 +167,11 @@ function PedidoDetailPage() {
         method: "POST",
         body: JSON.stringify({ indicationId }),
       });
+      focusEvaluation.current = true;
       setMessage("Escolha confirmada. Prazo de avaliação iniciado.");
       await load();
     } catch (err) {
+      focusEvaluation.current = false;
       setError(err.message);
     }
   }
@@ -166,14 +179,14 @@ function PedidoDetailPage() {
   async function submitEvaluation(e) {
     e?.preventDefault?.();
     if (!evalOutcome) {
-      setError("Escolha se a indicação é válida ou não válida.");
+      setEvalError("Escolha se a indicação é válida ou não válida.");
       return;
     }
     if (evalOutcome === "invalid" && !reasonCode) {
-      setError("Selecione o motivo para marcar como não válida.");
+      setEvalError("Selecione o motivo para marcar como não válida.");
       return;
     }
-    setError("");
+    setEvalError("");
     setEvalBusy(true);
     try {
       const payload =
@@ -199,7 +212,7 @@ function PedidoDetailPage() {
       setEvalOutcome("");
       await load();
     } catch (err) {
-      setError(err.message);
+      setEvalError(err.message);
     } finally {
       setEvalBusy(false);
     }
@@ -261,9 +274,6 @@ function PedidoDetailPage() {
     );
   }
 
-  const selectedId = request.selectedIndicationId
-    ? Number(request.selectedIndicationId)
-    : null;
   const tone = statusTone(request.status);
   const hasComparison = Boolean(comparison);
   const cycleIndCount = Number(request.currentCycleIndicationCount || 0);
@@ -274,6 +284,107 @@ function PedidoDetailPage() {
     Number(request.indicationCount || 0) > 0;
   const detailsText =
     typeof request.details === "string" ? request.details.trim() : "";
+
+  const currentChoice = chosenIndications.find((item) => Number(item.id) === selectedId);
+  const comparisonChoice = (comparison?.indications || []).find(
+    (item) => item.selected && Number(item.id) === selectedId
+  );
+  const choices = currentChoice || !comparisonChoice
+    ? chosenIndications
+    : [{ ...comparisonChoice, cycleNumber: request.cycleNumber }, ...chosenIndications];
+
+  const evaluation = selectedId && request.status === "in_evaluation" ? (
+    <section className="pedido-eval" aria-labelledby="eval-heading">
+      <h2 id="eval-heading" ref={evalHeadingRef} tabIndex={-1}>Avaliar indicação escolhida</h2>
+      <p className="pedido-eval-lead">
+        A indicação funcionou? Escolha uma opção e confirme.
+      </p>
+      {request.evaluationDeadlineAt ? (
+        <Countdown deadlineAt={request.evaluationDeadlineAt} serverNow={request.serverNow} />
+      ) : null}
+      <form className="form pedido-eval-form" onSubmit={submitEvaluation}>
+        <fieldset className="pedido-eval-choice">
+          <legend className="pedido-eval-choice-label">Resultado</legend>
+          <div
+            className="pedido-eval-choice-row"
+            role="radiogroup"
+            aria-label="Resultado da avaliação"
+          >
+            <button
+              type="button"
+              role="radio"
+              aria-checked={evalOutcome === "valid"}
+              className={`pedido-eval-option${
+                evalOutcome === "valid" ? " is-selected is-valid" : ""
+              }`}
+              onClick={() => {
+                setEvalOutcome("valid");
+                setReasonCode("");
+                setReasonText("");
+                setEvalError("");
+              }}
+            >
+              Válida
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={evalOutcome === "invalid"}
+              className={`pedido-eval-option${
+                evalOutcome === "invalid" ? " is-selected is-invalid" : ""
+              }`}
+              onClick={() => {
+                setEvalOutcome("invalid");
+                setEvalError("");
+              }}
+            >
+              Não válida
+            </button>
+          </div>
+        </fieldset>
+
+        {evalOutcome === "invalid" ? (
+          <div className="pedido-eval-details">
+            <label>
+              Motivo <span className="hint">(obrigatório)</span>
+              <select
+                value={reasonCode}
+                onChange={(e) => setReasonCode(e.target.value)}
+                required
+              >
+                <option value="">Selecione</option>
+                {REASONS.map((r) => (
+                  <option key={r.code} value={r.code}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Complemento <span className="hint">(opcional)</span>
+              <textarea
+                value={reasonText}
+                onChange={(e) => setReasonText(e.target.value)}
+                rows={3}
+                placeholder="Detalhe se quiser"
+              />
+            </label>
+          </div>
+        ) : null}
+
+        {evalError ? <p className="error-box" role="alert">{evalError}</p> : null}
+        <div className="pedido-eval-submit">
+          <button
+            className="pedido-cta"
+            type="submit"
+            disabled={!evalOutcome || evalBusy}
+          >
+            {evalBusy ? "Confirmando…" : "Confirmar avaliação"}
+          </button>
+        </div>
+      </form>
+    </section>
+  ) : null;
 
   return (
     <main className="page page-pedido">
@@ -311,31 +422,26 @@ function PedidoDetailPage() {
           )}
         </div>
         <RequestPhoto src={request.photoUrl} />
-        {request.evaluationDeadlineAt ? (
-          <Countdown
-            deadlineAt={request.evaluationDeadlineAt}
-            serverNow={request.serverNow}
-          />
+        {canOpenComparison || canEdit || !request.comparisonOpenedAt ? (
+          <div className="pedido-actions">
+            {canOpenComparison ? (
+              <button className="pedido-cta" type="button" onClick={openComparison}>
+                Abrir comparação
+              </button>
+            ) : null}
+            {canEdit ? (
+              <Link className="pedido-cta-secondary" href={`/pedir/${requestId}/editar`}>
+                Editar
+              </Link>
+            ) : null}
+            {!request.comparisonOpenedAt ? (
+              <button className="pedido-cta-ghost" type="button" onClick={remove}>
+                Excluir
+              </button>
+            ) : null}
+          </div>
         ) : null}
       </header>
-
-      <div className="pedido-actions">
-        {canOpenComparison ? (
-          <button className="pedido-cta" type="button" onClick={openComparison}>
-            Abrir comparação
-          </button>
-        ) : null}
-        {canEdit ? (
-          <Link className="pedido-cta-secondary" href={`/pedir/${requestId}/editar`}>
-            Editar
-          </Link>
-        ) : null}
-        {!request.comparisonOpenedAt ? (
-          <button className="pedido-cta-ghost" type="button" onClick={remove}>
-            Excluir
-          </button>
-        ) : null}
-      </div>
       {!canEdit &&
       request.status === "open" &&
       Number(request.participationCount || request.indicationCount || 0) > 0 &&
@@ -350,7 +456,7 @@ function PedidoDetailPage() {
           {message}
         </p>
       ) : message ? (
-        <p className="ok-box">{message}</p>
+        <p className="ok-box" role="status">{message}</p>
       ) : null}
       {error ? <p className="error-box">{error}</p> : null}
       {waitingNewIndications ? (
@@ -364,7 +470,7 @@ function PedidoDetailPage() {
         </p>
       ) : null}
 
-      {chosenIndications.length ? (
+      {choices.length ? (
         <section
           className="pedido-chosen"
           aria-labelledby="chosen-heading"
@@ -376,7 +482,7 @@ function PedidoDetailPage() {
             </MobileHelp>
           </div>
           <ul className="pedido-chosen-list">
-            {chosenIndications.map((item) => {
+            {choices.map((item) => {
               const outcomeClass =
                 item.outcome === "valid"
                   ? "is-valid"
@@ -430,6 +536,7 @@ function PedidoDetailPage() {
                         </p>
                       ) : null}
                     </div>
+                    {Number(item.id) === selectedId ? evaluation : null}
                   </article>
                 </li>
               );
@@ -438,7 +545,9 @@ function PedidoDetailPage() {
         </section>
       ) : null}
 
-      {comparison ? (
+      {selectedId && !choices.some((item) => Number(item.id) === selectedId) ? evaluation : null}
+
+      {comparison && !selectedId ? (
         <section className="pedido-cmp" aria-labelledby="cmp-heading">
           <div className="pedido-cmp-head">
             <MobileHelp heading={<h2 id="cmp-heading">Indicações anônimas</h2>} className="pedido-cmp-lead" label="Como as indicações são ordenadas">
@@ -450,36 +559,22 @@ function PedidoDetailPage() {
 
           <div className="pedido-cmp-list">
             {(comparison.indications || []).map((item, index) => {
-              if (item.hidden) {
-                return (
-                  <div key={item.id} className="cmp-card cmp-card--hidden">
-                    Indicação indisponível enquanto outra está em teste.
-                  </div>
-                );
-              }
-
-              const isSelected = selectedId === Number(item.id);
+              if (item.hidden) return null;
               const canChoose =
-                !selectedId &&
                 request.status === "in_evaluation" &&
-                item.result !== "invalid";
+                item.result !== "invalid" && item.status !== "invalid";
               const rep = item.reputation ?? 0;
 
               return (
                 <article
                   key={item.id}
-                  className={`cmp-card${isSelected ? " cmp-card--selected" : ""}`}
+                  className="cmp-card"
                 >
                   <div className="cmp-card-top">
                     <span className="cmp-rank" aria-hidden>
                       #{index + 1}
                     </span>
-                    {isSelected ? (
-                      <span className="cmp-selected-pill">Escolhida</span>
-                    ) : null}
                   </div>
-
-                  {isSelected ? <ChosenIndicationDetails item={item} /> : null}
 
                   <div className="cmp-trust">
                     <ReputationBadge
@@ -509,26 +604,7 @@ function PedidoDetailPage() {
                     </div>
                   </div>
 
-                  {isSelected && item.recommender ? (
-                    <p className="cmp-recommender perfil-context-link">
-                      Indicador:{" "}
-                      <Link href={`/perfil/${item.recommender.username}`}>
-                        {item.recommender.photoUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={item.recommender.photoUrl}
-                            alt=""
-                            width={22}
-                            height={22}
-                            className="cmp-recommender-photo"
-                          />
-                        ) : null}
-                        @{item.recommender.username}
-                      </Link>
-                    </p>
-                  ) : null}
-
-                  {item.result === "invalid" ? (
+                  {item.result === "invalid" || item.status === "invalid" ? (
                     <p className="cmp-invalid">Avaliada como não válida.</p>
                   ) : null}
 
@@ -545,95 +621,6 @@ function PedidoDetailPage() {
               );
             })}
           </div>
-        </section>
-      ) : null}
-
-      {selectedId && request.status === "in_evaluation" ? (
-        <section className="pedido-eval" aria-labelledby="eval-heading">
-          <h2 id="eval-heading">Avaliar indicação escolhida</h2>
-          <p className="pedido-eval-lead">
-            A indicação funcionou? Escolha uma opção e confirme.
-          </p>
-          <form className="form pedido-eval-form" onSubmit={submitEvaluation}>
-            <fieldset className="pedido-eval-choice">
-              <legend className="pedido-eval-choice-label">Resultado</legend>
-              <div
-                className="pedido-eval-choice-row"
-                role="radiogroup"
-                aria-label="Resultado da avaliação"
-              >
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={evalOutcome === "valid"}
-                  className={`pedido-eval-option${
-                    evalOutcome === "valid" ? " is-selected is-valid" : ""
-                  }`}
-                  onClick={() => {
-                    setEvalOutcome("valid");
-                    setReasonCode("");
-                    setReasonText("");
-                    setError("");
-                  }}
-                >
-                  Válida
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={evalOutcome === "invalid"}
-                  className={`pedido-eval-option${
-                    evalOutcome === "invalid" ? " is-selected is-invalid" : ""
-                  }`}
-                  onClick={() => {
-                    setEvalOutcome("invalid");
-                    setError("");
-                  }}
-                >
-                  Não válida
-                </button>
-              </div>
-            </fieldset>
-
-            {evalOutcome === "invalid" ? (
-              <div className="pedido-eval-details">
-                <label>
-                  Motivo <span className="hint">(obrigatório)</span>
-                  <select
-                    value={reasonCode}
-                    onChange={(e) => setReasonCode(e.target.value)}
-                    required
-                  >
-                    <option value="">Selecione</option>
-                    {REASONS.map((r) => (
-                      <option key={r.code} value={r.code}>
-                        {r.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Complemento <span className="hint">(opcional)</span>
-                  <textarea
-                    value={reasonText}
-                    onChange={(e) => setReasonText(e.target.value)}
-                    rows={3}
-                    placeholder="Detalhe se quiser"
-                  />
-                </label>
-              </div>
-            ) : null}
-
-            <div className="pedido-eval-submit">
-              <button
-                className="pedido-cta"
-                type="submit"
-                disabled={!evalOutcome || evalBusy}
-              >
-                {evalBusy ? "Confirmando…" : "Confirmar avaliação"}
-              </button>
-            </div>
-          </form>
         </section>
       ) : null}
 

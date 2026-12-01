@@ -95,7 +95,7 @@ export default function MinhasIndicacoesPage() {
           <span aria-hidden>→</span>
         </Link>
         <Link className="flow-cta-ghost" href="/">
-          Home
+          Início
         </Link>
       </div>
 
@@ -177,11 +177,6 @@ export default function MinhasIndicacoesPage() {
         ) : null}
       </section>
 
-      <p className="flow-footer reveal delay-3">
-        <Link href="/indicar">Fazer indicação</Link>
-        <span aria-hidden>·</span>
-        <Link href="/">Home</Link>
-      </p>
     </main>
   );
 }

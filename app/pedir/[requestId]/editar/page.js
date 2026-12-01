@@ -141,45 +141,50 @@ export default function EditarPedidoPage() {
   }
 
   return (
-    <main className="page">
-      <h1>Editar pedido</h1>
-      <p className="lead">Só é possível editar antes da primeira indicação.</p>
-      <form className="form" onSubmit={onSubmit}>
-        <label>
-          Título
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            maxLength={200}
-            required
-          />
-        </label>
-        <div>
-          <IbgeCityPicker
-            layout="row"
-            required
-            state={state}
-            cityName={cityName}
-            onChange={onPlaceChange}
-            disabled={resolving || loading}
-          />
-        </div>
-        <label>
-          Detalhes
-          <textarea
-            value={details}
-            onChange={(e) => setDetails(e.target.value)}
-          />
-        </label>
-        <ContactModePicker value={contactMode} onChange={setContactMode} disabled={loading || resolving} />
-        <button className="cta" type="submit" disabled={loading || resolving}>
-          {loading ? "Salvando…" : resolving ? "Confirmando cidade…" : "Salvar"}
-        </button>
-      </form>
-      {error ? <p className="error-box">{error}</p> : null}
-      <p className="auth-note">
-        <Link href={`/pedir/${requestId}`}>Cancelar</Link>
-      </p>
+    <main className="page page-pedido">
+      <nav className="pedido-crumb" aria-label="Navegação">
+        <Link href="/pedir/meus">Meus pedidos</Link>
+        <span aria-hidden>›</span>
+        <Link href={`/pedir/${requestId}`}>Pedido</Link>
+        <span aria-hidden>›</span>
+        <span>Editar</span>
+      </nav>
+      <section className="pedir-card" aria-labelledby="editar-pedido-title">
+        <header className="pedir-card-head">
+          <h1 id="editar-pedido-title" className="pedido-title">Editar pedido</h1>
+          <p>Só é possível editar antes da primeira indicação.</p>
+        </header>
+        <form className="pedir-form" onSubmit={onSubmit}>
+          <label className="pedir-field">
+            <span className="pedir-label">Título</span>
+            <input name="title" autoComplete="off" value={title} onChange={(e) => setTitle(e.target.value)}
+              maxLength={200} required />
+          </label>
+          <div className="pedir-field">
+            <span className="pedir-label">Local</span>
+            <IbgeCityPicker
+              layout="row"
+              required
+              state={state}
+              cityName={cityName}
+              onChange={onPlaceChange}
+              disabled={resolving || loading}
+            />
+          </div>
+          <label className="pedir-field">
+            <span className="pedir-label">Detalhes</span>
+            <textarea name="details" value={details} onChange={(e) => setDetails(e.target.value)} />
+          </label>
+          <ContactModePicker value={contactMode} onChange={setContactMode} disabled={loading || resolving} />
+          {error ? <p className="error-box" role="alert">{error}</p> : null}
+          <div className="pedido-actions">
+            <Link className="pedido-cta-secondary" href={`/pedir/${requestId}`}>Cancelar</Link>
+            <button className="pedido-cta" type="submit" disabled={loading || resolving}>
+              {loading ? "Salvando…" : resolving ? "Confirmando cidade…" : "Salvar"}
+            </button>
+          </div>
+        </form>
+      </section>
     </main>
   );
 }

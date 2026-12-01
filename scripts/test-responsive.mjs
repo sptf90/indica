@@ -58,8 +58,26 @@ try {
         await page.screenshot({ path: `${output}/${role}-${scenario.path.replaceAll('/', '-')}-${viewport.width}.png`, fullPage: true });
       }
       if (scenario.path === '/pedir/123') {
-        const invalid = page.getByRole('radio', { name: 'Não válida', exact: true });
-        if (await invalid.count()) { await invalid.click(); await measure(page, 'avaliacao-motivo-aberto'); }
+        const chosen = page.getByTestId('pedido-chosen');
+        await chosen.getByRole('heading', { name: 'Avaliar indicação escolhida' }).waitFor();
+        assert.equal(await page.getByRole('link', { name: 'Abrir no Google Maps' }).count(), 1);
+        assert.equal(await page.getByRole('heading', { name: 'Indicações anônimas' }).count(), 0);
+        await chosen.getByRole('radio', { name: 'Não válida', exact: true }).click();
+        await measure(page, 'avaliacao-motivo-aberto');
+      }
+      if (scenario.path === '/rankings/10' && scenario.role === 'user') {
+        await page.getByRole('heading', { level: 1 }).waitFor();
+        const table = page.locator('.rm-table-wrap');
+        assert.equal(await table.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
+        if (viewport.width < 980) {
+          const position = await page.getByRole('heading', { name: 'Minha posição' }).boundingBox();
+          const classification = await table.boundingBox();
+          assert(position.y < classification.y);
+        }
+      }
+      if (scenario.path === '/perfil/reputacao') {
+        const indication = page.getByRole('link', { name: 'Ver indicação', exact: true });
+        await indication.click({ trial: true });
       }
       if (/^\/admin\/rankings\/(mensal|semanal)$/.test(scenario.path)) {
         for (const phase of ['Pendentes', 'Agendados', 'Finalizados', 'Ativos']) {

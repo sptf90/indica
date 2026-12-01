@@ -15,7 +15,7 @@ const ranking = { id: 10, title: longTitle, cityId: 1, cityName: baseUser.cityNa
 const sponsorship = { ...ranking, id: 20, status: 'submitted', statusLabel: 'Enviada', displayName: longTitle, companyLegalName: longTitle, companyCnpj: '11222333000181', cityName: baseUser.cityName, cityState: 'RJ', createdAt: iso(-1), siteUrl: 'https://example.com', bannerUrl: '/home/cta-pedir.png', editable: true, canEdit: true };
 const company = { id: 2, legalName: longTitle, cnpj: '11222333000181', cityId: 1, cityName: baseUser.cityName, cityState: 'RJ', logoUrl: '' };
 const reward = { id: 30, rankingId: 10, rankingTitle: longTitle, username: longName, position: 1, benefitText: longDescription, status: 'pending', statusLabel: 'Pendente', expiresAt: iso(30), redemptionInstructions: longDescription };
-const hist = [{ id: 40, requestId: 123, requestTitle: longTitle, outcome: 'valid', reputationBefore: 90, delta: 5, reputationAfter: 95, createdAt: iso(-1) }];
+const hist = [{ id: 40, requestId: 123, indicationId: 15, requestTitle: longTitle, outcome: 'valid', reputationBefore: 90, delta: 5, reputationAfter: 95, createdAt: iso(-1) }];
 export const scenarios = [
   ...['/', '/login', '/register', '/cadastro', '/empresa'].map(path => ({ role: 'guest', path })),
   ...['/', '/pedir', '/pedir/preview', '/pedir/meus', '/pedir/123', '/pedir/124/editar', '/indicar', '/indicar/123', '/indicar/123/nova', '/minhas-indicacoes', '/minhas-indicacoes/15', '/perfil', '/perfil/usuario_publico', '/perfil/reputacao', '/pontuacao', '/rankings', '/rankings/10', '/beneficios', '/missoes'].map(path => ({ role: 'user', path })),
@@ -29,7 +29,9 @@ export async function mockApi(route, role) {
   else if (path === '/api/notifications') data = { items: [{ id: 50, category: 'indications', categoryLabel: 'Indicações', title: longTitle, body: longDescription, deeplink: '/pedir/123', createdAt: iso(-1), read: false }], unreadTotal: 125, unreadByCategory: { indications: 125 } };
   else if (path === '/api/requests') data = { items: [request, { ...request, id: 124, status: 'open', statusLabel: 'Aberto', canEdit: true, comparisonOpenedAt: null }] };
   else if (/^\/api\/requests\/\d+\/comparison$/.test(path)) data = { request, indications: [indication, { ...indication, id: 16, hidden: true }] };
-  else if (/^\/api\/requests\/\d+$/.test(path)) data = { item: path.endsWith('/124') ? { ...request, id: 124, status: 'open', canEdit: true, comparisonOpenedAt: null } : request, chosenIndications: [] };
+  else if (/^\/api\/requests\/\d+$/.test(path)) data = path.endsWith('/124')
+    ? { item: { ...request, id: 124, status: 'open', canEdit: true, comparisonOpenedAt: null }, chosenIndications: [] }
+    : { item: request, chosenIndications: [{ ...indication, cycleNumber: 0, outcomeLabel: 'Em avaliação' }] };
   else if (path.startsWith('/api/indications/eligible/')) data = { item: { ...request, status: 'open', statusLabel: 'Aberto', acceptsIndications: true, comparisonOpenedAt: null } };
   else if (/^\/api\/indications\/\d+$/.test(path)) data = { item: indication };
   else if (path === '/api/indications') data = { items: url.searchParams.get('scope') === 'mine' ? [indication] : [{ ...request, status: 'open', createdAt: iso(-1) }], nextCursor: null };

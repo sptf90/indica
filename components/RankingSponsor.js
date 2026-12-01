@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 import MobileHelp from "@/components/MobileHelp";
 import { SPONSOR_BANNER_UPLOAD } from "@/lib/sponsor-banner";
 
@@ -31,9 +30,7 @@ export function SponsorHero({ ranking, preview = false }) {
         sizes="(max-width: 720px) 100vw, min(84rem, 100vw)"
         unoptimized
       />
-      <p className="rm-banner-crumb">
-        {preview ? <span>← Rankings</span> : <Link href="/rankings">← Rankings</Link>}
-      </p>
+      {preview ? <p className="rm-banner-crumb"><span>← Rankings</span></p> : null}
     </section>
   );
 }

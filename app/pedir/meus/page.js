@@ -92,7 +92,7 @@ export default function MeusPedidosPage() {
           <span aria-hidden>→</span>
         </Link>
         <Link className="meus-cta-ghost" href="/">
-          Home
+          Início
         </Link>
       </div>
 
@@ -178,11 +178,6 @@ export default function MeusPedidosPage() {
         ) : null}
       </section>
 
-      <p className="meus-footer reveal delay-3">
-        <Link href="/pedir">Novo pedido</Link>
-        <span aria-hidden>·</span>
-        <Link href="/">Home</Link>
-      </p>
     </main>
   );
 }

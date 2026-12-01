@@ -88,6 +88,41 @@ export default function NovaIndicacaoPage() {
   const hasMapPicker = needsMaps(request?.contactMode) || !request?.contactMode;
   const previewPlace = hasMapPicker ? buildPlacePayload() : null;
 
+  const canOpenMapFromPhoto = step === "form" && request?.acceptsIndications && hasMapPicker;
+  const requestContext = request ? (
+    <aside className={`indicar-n-context${request.photoUrl ? " has-photo" : ""}`}>
+      <div className="indicar-n-context-copy">
+        <p className="indicar-n-context-kicker">Você está indicando para</p>
+        <p className="indicar-n-context-title">{request.title}</p>
+        <p className="indicar-n-context-meta">
+          <span className={`indicar-status indicar-status--${tone}`}>{request.statusLabel}</span>
+          <span>{request.cityName} ({request.cityState})</span>
+        </p>
+        <p className="indicar-n-context-details">
+          O solicitante deseja receber: <strong>{contactModeLabel(request.contactMode)}</strong>.
+        </p>
+        {step === "form" && request.details ? (
+          <p className="indicar-n-context-details">{request.details}</p>
+        ) : null}
+      </div>
+      {request.photoUrl ? (
+        <div className="indicar-n-context-media">
+          {canOpenMapFromPhoto ? (
+            <button
+              type="button"
+              className="indicar-n-photo-shortcut"
+              aria-label="Abrir o mapa a partir da foto do pedido"
+              onClick={() => mapPickerRef.current?.open()}
+            >
+              <RequestPhoto src={request.photoUrl} />
+              <span className="indicar-n-photo-action">Abrir o mapa</span>
+            </button>
+          ) : <RequestPhoto src={request.photoUrl} />}
+        </div>
+      ) : null}
+    </aside>
+  ) : null;
+
   if (step === "preview") {
     return (
       <main className="page page-indicar-nova">
@@ -97,22 +132,7 @@ export default function NovaIndicacaoPage() {
           <span>Prévia</span>
         </nav>
 
-        {request ? (
-          <aside className="indicar-n-context">
-            <p className="indicar-n-context-kicker">Você está indicando para</p>
-            <h2 className="indicar-n-context-title">{request.title}</h2>
-            <p>O solicitante deseja receber: <strong>{contactModeLabel(request.contactMode)}</strong>.</p>
-            <p className="indicar-n-context-meta">
-              <span className={`indicar-status indicar-status--${tone}`}>
-                {request.statusLabel}
-              </span>
-              <span>
-                {request.cityName} ({request.cityState})
-              </span>
-            </p>
-            <RequestPhoto src={request.photoUrl} />
-          </aside>
-        ) : null}
+        {requestContext}
 
         <section className="indicar-n-card">
           <header className="indicar-n-card-head">
@@ -180,34 +200,7 @@ export default function NovaIndicacaoPage() {
         <span>Nova indicação</span>
       </nav>
 
-      {request ? (
-        <aside className="indicar-n-context">
-          <p className="indicar-n-context-kicker">Você está indicando para</p>
-          <h2 className="indicar-n-context-title">{request.title}</h2>
-            <p>O solicitante deseja receber: <strong>{contactModeLabel(request.contactMode)}</strong>.</p>
-          <p className="indicar-n-context-meta">
-            <span className={`indicar-status indicar-status--${tone}`}>
-              {request.statusLabel}
-            </span>
-            <span>
-              {request.cityName} ({request.cityState})
-            </span>
-          </p>
-          {request.details ? (
-            <p className="indicar-n-context-details">{request.details}</p>
-          ) : null}
-          {request.photoUrl && request.acceptsIndications && hasMapPicker ? (
-            <button
-              type="button"
-              className="indicar-n-photo-shortcut"
-              aria-label="Abrir o mapa a partir da foto do pedido"
-              onClick={() => mapPickerRef.current?.open()}
-            >
-              <RequestPhoto src={request.photoUrl} />
-            </button>
-          ) : <RequestPhoto src={request.photoUrl} />}
-        </aside>
-      ) : null}
+      {requestContext}
 
       <section className="indicar-n-card">
         <header className="indicar-n-card-head">

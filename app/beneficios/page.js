@@ -4,7 +4,7 @@ export default function BeneficiosPage() {
   return (
     <EmBreve
       title="Benefícios e cupons"
-      blurb="Em breve: benefícios e cupons para quem indica bem."
+      blurb="Cupons e benefícios para quem compartilha boas indicações."
     />
   );
 }

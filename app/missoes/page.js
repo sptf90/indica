@@ -4,7 +4,7 @@ export default function MissoesPage() {
   return (
     <EmBreve
       title="Missões"
-      blurb="Em breve: missões e desafios para ganhar pontos."
+      blurb="Desafios para ajudar a comunidade e ganhar pontos."
     />
   );
 }

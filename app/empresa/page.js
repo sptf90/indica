@@ -1099,6 +1099,16 @@ export default function EmpresaPage() {
               <strong>{pendingRewards}</strong> resgates pendentes
             </Link>
           </div>
+          <button
+            type="button"
+            className="pill-outline sm"
+            data-tour="emp-profile"
+            aria-expanded={profileOpen}
+            aria-controls="empresa-editar-perfil"
+            onClick={() => setProfileOpen((open) => !open)}
+          >
+            {profileOpen ? "Fechar edição" : "Editar perfil"}
+          </button>
         </div>
       </section>
 
@@ -1113,28 +1123,14 @@ export default function EmpresaPage() {
         </p>
       ) : null}
 
-      {/* ——— Perfil à parte ——— */}
       <section
-        className={`emp-profile-card reveal${profileOpen ? " is-open" : ""}`}
-        data-tour="emp-profile"
+        className="emp-profile-card"
+        id="empresa-editar-perfil"
+        aria-labelledby="empresa-editar-perfil-title"
+        hidden={!profileOpen}
       >
         <header className="emp-profile-head">
-          <div>
-            <p className="emp-profile-kicker">Perfil da empresa</p>
-            <h2>{company?.legalName || "Empresa"}</h2>
-            <p className="muted emp-profile-summary">
-              CNPJ {cnpjDisplay}
-              {companyCityLabel ? ` · ${companyCityLabel}` : " · cidade pendente"}
-            </p>
-          </div>
-          <button
-            type="button"
-            className="pill-outline sm"
-            aria-expanded={profileOpen}
-            onClick={() => setProfileOpen((v) => !v)}
-          >
-            {profileOpen ? "Fechar" : "Editar perfil"}
-          </button>
+          <h2 id="empresa-editar-perfil-title">Editar perfil da empresa</h2>
         </header>
         {profileOpen ? (
           <form className="emp-form emp-profile-form" onSubmit={onSaveProfile}>
@@ -1185,16 +1181,12 @@ export default function EmpresaPage() {
         <header className="emp-wizard-head">
           <div>
             <h2>
-              {editingId
-                ? "Editar solicitação"
-                : formOpen
-                  ? "Solicitar patrocínio"
-                  : "Solicitar patrocínio"}
+              {editingId ? "Editar solicitação" : "Solicitar patrocínio"}
             </h2>
             <p className="muted">
               {formOpen
                 ? "Três passos: período, banner e prêmios. Cidade no perfil."
-                : "Fluxo guiado — um passo de cada vez."}
+                : "Escolha um período e ofereça prêmios para a comunidade da sua cidade."}
             </p>
           </div>
           {!formOpen ? (
@@ -1209,12 +1201,7 @@ export default function EmpresaPage() {
           ) : null}
         </header>
 
-        {!formOpen ? (
-          <p className="muted emp-wizard-idle">
-            Clique em <strong>Nova solicitação</strong> ou edite uma pendente
-            abaixo.
-          </p>
-        ) : (
+        {formOpen ? (
           <>
             <nav className="emp-steps" aria-label="Passos da solicitação">
               {wizardSteps.map((s) => {
@@ -1749,7 +1736,7 @@ export default function EmpresaPage() {
               </div>
             </form>
           </>
-        )}
+        ) : null}
       </section>
 
       {/* ——— Solicitações ——— */}

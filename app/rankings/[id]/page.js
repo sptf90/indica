@@ -414,49 +414,72 @@ export default function RankingDetailPage() {
 
   return (
     <main className="page page-rankings page-ranking-mensal">
+      <nav className="pedido-crumb" aria-label="Navegação">
+        <Link href="/rankings">Rankings</Link>
+        <span aria-hidden>›</span>
+        <span>Classificação</span>
+      </nav>
       <div className="rm-layout">
-        <div className="rm-main">
-          <SponsorHero ranking={ranking} />
-
-          <div className="rm-meta-bar" role="list">
-            <div className="rm-meta-item" role="listitem">
-              <span
-                className={`ranking-status-badge ranking-status-badge--${statusBadge.tone}`}
-              >
-                {statusBadge.label}
-              </span>
-            </div>
-            <div className="rm-meta-item" role="listitem">
-              <MetaIcon name="calendar" />
-              <span>{periodLabel}</span>
-            </div>
-            <div className="rm-meta-item" role="listitem">
-              <MetaIcon name="clock" />
-              <span>
-                {!started
-                  ? startLabel
-                    ? `Começa em ${startLabel}`
-                    : "Ainda não começou"
-                  : ranking.status === "final"
-                    ? "Período encerrado"
-                    : remaining == null
-                      ? "—"
-                      : remaining === 0
-                        ? "Encerra hoje"
-                        : `Faltam ${remaining} ${remaining === 1 ? "dia" : "dias"}`}
-              </span>
-            </div>
-            {started ? (
+        <div className="rm-overview">
+          <header className="rm-heading">
+            <p className="eyebrow">Ranking {ranking.modality === "weekly" ? "semanal" : "mensal"}</p>
+            <h1>{ranking.title}</h1>
+            <div className="rm-meta-bar" role="list">
               <div className="rm-meta-item" role="listitem">
-                <MetaIcon name="people" />
-                <span>
-                  {participants}{" "}
-                  {participants === 1 ? "participante" : "participantes"}
+                <span
+                  className={`ranking-status-badge ranking-status-badge--${statusBadge.tone}`}
+                >
+                  {statusBadge.label}
                 </span>
               </div>
-            ) : null}
-          </div>
+              <div className="rm-meta-item" role="listitem">
+                <MetaIcon name="calendar" />
+                <span>{periodLabel}</span>
+              </div>
+              <div className="rm-meta-item" role="listitem">
+                <MetaIcon name="clock" />
+                <span>
+                  {!started
+                    ? startLabel
+                      ? `Começa em ${startLabel}`
+                      : "Ainda não começou"
+                    : ranking.status === "final"
+                      ? "Período encerrado"
+                      : remaining == null
+                        ? "—"
+                        : remaining === 0
+                          ? "Encerra hoje"
+                          : `Faltam ${remaining} ${remaining === 1 ? "dia" : "dias"}`}
+                </span>
+              </div>
+              {started ? (
+                <div className="rm-meta-item" role="listitem">
+                  <MetaIcon name="people" />
+                  <span>
+                    {participants}{" "}
+                    {participants === 1 ? "participante" : "participantes"}
+                  </span>
+                </div>
+              ) : null}
+            </div>
+          </header>
+          <SponsorHero ranking={ranking} />
+        </div>
 
+        <div className="rm-position-panel">
+          <MyPositionCard
+            me={me}
+            enrolled={ranking.enrolled || Boolean(me)}
+            busy={busy}
+            onEnroll={enroll}
+            canEnroll={ranking.acceptsEnrollment === true}
+            status={ranking.effectiveStatus || ranking.status}
+            periodStarted={started}
+            startLabel={startLabel}
+          />
+        </div>
+
+        <div className="rm-main">
           {ranking.sponsored || ranking.regulationText?.trim() ? (
             <RankingDocument title="Regulamento do ranking" text={ranking.regulationText}
               emptyText="O regulamento ainda não foi disponibilizado." />
@@ -507,11 +530,8 @@ export default function RankingDetailPage() {
                 <div className="rm-table-head">
                   <h2>Classificação geral</h2>
                   <p className="muted">
-                    Nome e foto informativos (não clicáveis).
-                    {ranking.prizePositions?.length
-                      ? " Posições premiadas em destaque."
-                      : ""}{" "}
-                    Empate: acessos pelo link → reputação.
+                    {ranking.prizePositions?.length ? "Posições premiadas em destaque. " : ""}
+                    Desempate por acessos pelo link e reputação.
                   </p>
                 </div>
 
@@ -592,19 +612,9 @@ export default function RankingDetailPage() {
           ) : null}
         </div>
 
-        <aside className="rm-sidebar">
-          <MyPositionCard
-            me={me}
-            enrolled={ranking.enrolled || Boolean(me)}
-            busy={busy}
-            onEnroll={enroll}
-            canEnroll={ranking.acceptsEnrollment === true}
-            status={ranking.effectiveStatus || ranking.status}
-            periodStarted={started}
-            startLabel={startLabel}
-          />
+        <div className="rm-sponsor-panel">
           <SponsorSupportCard ranking={ranking} />
-        </aside>
+        </div>
       </div>
     </main>
   );
